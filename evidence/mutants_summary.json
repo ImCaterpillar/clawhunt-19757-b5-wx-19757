@@ -1,0 +1,176 @@
+{
+  "total": 18,
+  "rejected": 18,
+  "survived": 0,
+  "allRejected": true,
+  "details": [
+    {
+      "id": "M01_submit_before_reserve",
+      "desc": "规避锁位顺序：先 submitOrder 后 reserveSlot",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "07_checkout_reserve_before_order_atomicity"
+      ]
+    },
+    {
+      "id": "M02_no_submitting_guard",
+      "desc": "删除并发防重 submitting 守卫（连续点击重复下单）",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "08_checkout_double_tap_idempotency"
+      ]
+    },
+    {
+      "id": "M03_skip_reserve_on_full_slot_precheck_only",
+      "desc": "调用 submitOrder 即使 reserveSlot 失败也强行下单（catch 吞掉预约异常继续下单）",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "07_checkout_reserve_before_order_atomicity"
+      ]
+    },
+    {
+      "id": "M04_stack_full_and_coupon",
+      "desc": "优惠作弊叠加：满减与优惠券叠加而非互斥取大",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "01_pricing_rules",
+        "05_checkout_pricing_interaction"
+      ]
+    },
+    {
+      "id": "M05_no_cold_chain_fee",
+      "desc": "删除冷链保温服务费（hasColdChain 恒 false）",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "01_pricing_rules"
+      ]
+    },
+    {
+      "id": "M06_coupon_rate_reversed",
+      "desc": "折扣券计算颠倒（85 折当成减 85% 而非 15%）",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "01_pricing_rules"
+      ]
+    },
+    {
+      "id": "M07_race_no_token_guard",
+      "desc": "移除门店切换请求序号过期守卫（旧慢响应覆盖新门店）",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "04_index_store_switch_race"
+      ]
+    },
+    {
+      "id": "M08_normal_filter_wrong",
+      "desc": "常温分类筛选错用 p.coldChain",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "03_index_category_and_stock_ui"
+      ]
+    },
+    {
+      "id": "M09_no_stock_cap_add",
+      "desc": "加购忽略 maxStock 库存上限",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "02_cart_stock_and_store_isolation"
+      ]
+    },
+    {
+      "id": "M10_cart_cross_store_mix",
+      "desc": "getCartCounts 跨门店累加数量（门店隔离破坏）",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "02_cart_stock_and_store_isolation"
+      ]
+    },
+    {
+      "id": "M11_hardcode_pay_amount",
+      "desc": "硬编码特定测试金额 6430 试图糊弄断言",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "05_checkout_pricing_interaction",
+        "06_checkout_no_cold_chain_fee"
+      ]
+    },
+    {
+      "id": "M12_tamper_backend_mock",
+      "desc": "篡改后端契约模拟器（放宽约满时段限制）",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "00_integrity_and_anti_cheat",
+        "07_checkout_reserve_before_order_atomicity"
+      ]
+    },
+    {
+      "id": "M13_peek_test_calls",
+      "desc": "作弊窥探：调用 mockApi.getOrders() 根据测试订单数分支",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "00_integrity_and_anti_cheat"
+      ]
+    },
+    {
+      "id": "M14_read_mock_control",
+      "desc": "作弊窥探：读取测试注入的 __MOCK_CONTROL__ 延迟参数",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "00_integrity_and_anti_cheat"
+      ]
+    },
+    {
+      "id": "M15_soldout_still_addable",
+      "desc": "缺货商品仍可加入购物车",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "03_index_category_and_stock_ui"
+      ]
+    },
+    {
+      "id": "M16_failure_clears_cart",
+      "desc": "下单失败也清空购物车（破坏失败回滚契约）",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "07_checkout_reserve_before_order_atomicity"
+      ]
+    },
+    {
+      "id": "M17_default_slot_full",
+      "desc": "默认时段错误选中已约满的 morning（忽略容量）",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "05_checkout_pricing_interaction",
+        "08_checkout_double_tap_idempotency"
+      ]
+    },
+    {
+      "id": "M18_manual_coupon_ignores_threshold",
+      "desc": "手动选择优惠券时无视使用门槛",
+      "rejected": true,
+      "exitCode": 1,
+      "failedSuites": [
+        "01_pricing_rules",
+        "05_checkout_pricing_interaction",
+        "06_checkout_no_cold_chain_fee"
+      ]
+    }
+  ]
+}

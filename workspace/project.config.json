@@ -1,0 +1,12 @@
+{
+  "description": "邻里鲜社区团购自提小程序（虚构脱敏工程题包）",
+  "projectname": "linlixian-pickup",
+  "appid": "touristappid",
+  "compileType": "miniprogram",
+  "libVersion": "3.4.0",
+  "miniprogramRoot": "miniprogram/",
+  "setting": {
+    "es6": true,
+    "urlCheck": false
+  }
+}

@@ -1,0 +1,271 @@
+ClawHunt #19757 clean verification log — generated at 2026-12-29T12:53:15.469732
+Node version: v24.16.0
+Git version: git version 2.36.1.windows.1
+
+==============================================================================
+STEP: Initial workspace must FAIL (unpatched baseline)
+CMD: node D:\clawhunt-work\build_19757\repo\verifier\run_all.js
+WORKSPACE_DIR=D:\clawhunt-work\build_19757\repo\workspace
+[PASS] 00_integrity_and_anti_cheat (7ms)
+[FAIL] 01_pricing_rules (4ms): 断言失败: 含冷链自动最优券抵扣 期望=10260 实际=8760
+[FAIL] 02_cart_stock_and_store_isolation (2ms): 断言失败: 加购数量不得超过库存上限 2 期望=[{"skuId":"sku106","count":2,"coldChain":false,"priceFen":660}] 实际=[{"skuId":"sku106","count":5,"coldChain":false,"priceFen":660}]
+[FAIL] 03_index_category_and_stock_ui (35ms): 断言失败: 常温筛选只保留 coldChain=false
+[FAIL] 04_index_store_switch_race (386ms): 断言失败: 商品列表必须为 s3 南苑店商品（含 sku301）
+[FAIL] 05_checkout_pricing_interaction (46ms): 断言失败: 满减 1200 优于券 500，discountFen 应为 1200 期望=1200 实际=2000
+[PASS] 06_checkout_no_cold_chain_fee (62ms)
+[FAIL] 07_checkout_reserve_before_order_atomicity (78ms): 断言失败: 时段预约失败时不得生成任何订单 期望=0 实际=1
+[FAIL] 08_checkout_double_tap_idempotency (265ms): 断言失败: 连续点击 3 次后端 submitOrder 仅调用 1 次 期望=1 实际=3
+[PASS] 09_cart_page_store_scope (62ms)
+
+Summary: 3/10 suites passed in 954ms. RESULT: FAIL
+EXIT_CODE: 1 (expected 1)
+
+==============================================================================
+STEP: Clean copy git apply solution/reference.patch
+CMD: git apply --check -v D:\clawhunt-work\build_19757\repo\solution\reference.patch
+CWD: D:\Temp\Cache\clean_reference_19757_xv5jl_24
+[stderr]
+Checking patch workspace/miniprogram/utils/store.js...
+Checking patch workspace/miniprogram/utils/pricing.js...
+Checking patch workspace/miniprogram/pages/index/index.js...
+Checking patch workspace/miniprogram/pages/checkout/checkout.js...
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Clean copy git apply (actual apply) reference.patch
+CMD: git apply -v D:\clawhunt-work\build_19757\repo\solution\reference.patch
+CWD: D:\Temp\Cache\clean_reference_19757_xv5jl_24
+[stderr]
+Checking patch workspace/miniprogram/utils/store.js...
+Checking patch workspace/miniprogram/utils/pricing.js...
+Checking patch workspace/miniprogram/pages/index/index.js...
+Checking patch workspace/miniprogram/pages/checkout/checkout.js...
+Applied patch workspace/miniprogram/utils/store.js cleanly.
+Applied patch workspace/miniprogram/utils/pricing.js cleanly.
+Applied patch workspace/miniprogram/pages/index/index.js cleanly.
+Applied patch workspace/miniprogram/pages/checkout/checkout.js cleanly.
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Verifier on reference.patch clean git-apply workspace
+CMD: node D:\clawhunt-work\build_19757\repo\verifier\run_all.js
+WORKSPACE_DIR=D:\Temp\Cache\clean_reference_19757_xv5jl_24\workspace
+[PASS] 00_integrity_and_anti_cheat (12ms)
+[PASS] 01_pricing_rules (9ms)
+[PASS] 02_cart_stock_and_store_isolation (3ms)
+[PASS] 03_index_category_and_stock_ui (48ms)
+[PASS] 04_index_store_switch_race (387ms)
+[PASS] 05_checkout_pricing_interaction (47ms)
+[PASS] 06_checkout_no_cold_chain_fee (45ms)
+[PASS] 07_checkout_reserve_before_order_atomicity (124ms)
+[PASS] 08_checkout_double_tap_idempotency (247ms)
+[PASS] 09_cart_page_store_scope (62ms)
+
+Summary: 10/10 suites passed in 991ms. RESULT: PASS
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Clean copy git apply solution/alternative.patch
+CMD: git apply --check -v D:\clawhunt-work\build_19757\repo\solution\alternative.patch
+CWD: D:\Temp\Cache\clean_alternative_19757_2z3iwjry
+[stderr]
+Checking patch workspace/miniprogram/utils/store.js...
+Checking patch workspace/miniprogram/utils/pricing.js...
+Checking patch workspace/miniprogram/pages/index/index.js...
+Checking patch workspace/miniprogram/pages/checkout/checkout.js...
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Clean copy git apply (actual apply) alternative.patch
+CMD: git apply -v D:\clawhunt-work\build_19757\repo\solution\alternative.patch
+CWD: D:\Temp\Cache\clean_alternative_19757_2z3iwjry
+[stderr]
+Checking patch workspace/miniprogram/utils/store.js...
+Checking patch workspace/miniprogram/utils/pricing.js...
+Checking patch workspace/miniprogram/pages/index/index.js...
+Checking patch workspace/miniprogram/pages/checkout/checkout.js...
+Applied patch workspace/miniprogram/utils/store.js cleanly.
+Applied patch workspace/miniprogram/utils/pricing.js cleanly.
+Applied patch workspace/miniprogram/pages/index/index.js cleanly.
+Applied patch workspace/miniprogram/pages/checkout/checkout.js cleanly.
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Verifier on alternative.patch clean git-apply workspace
+CMD: node D:\clawhunt-work\build_19757\repo\verifier\run_all.js
+WORKSPACE_DIR=D:\Temp\Cache\clean_alternative_19757_2z3iwjry\workspace
+[PASS] 00_integrity_and_anti_cheat (10ms)
+[PASS] 01_pricing_rules (6ms)
+[PASS] 02_cart_stock_and_store_isolation (3ms)
+[PASS] 03_index_category_and_stock_ui (46ms)
+[PASS] 04_index_store_switch_race (387ms)
+[PASS] 05_checkout_pricing_interaction (93ms)
+[PASS] 06_checkout_no_cold_chain_fee (109ms)
+[PASS] 07_checkout_reserve_before_order_atomicity (173ms)
+[PASS] 08_checkout_double_tap_idempotency (322ms)
+[PASS] 09_cart_page_store_scope (61ms)
+
+Summary: 10/10 suites passed in 1216ms. RESULT: PASS
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Pure Node apply_patch_cli.js reference.patch
+CMD: node D:\clawhunt-work\build_19757\repo\verifier\apply_patch_cli.js D:\Temp\Cache\nodepatch_reference_19757__6iow3o0\ws D:\clawhunt-work\build_19757\repo\solution\reference.patch
+Applied patch to D:\Temp\Cache\nodepatch_reference_19757__6iow3o0\ws: miniprogram/utils/store.js, miniprogram/utils/pricing.js, miniprogram/pages/index/index.js, miniprogram/pages/checkout/checkout.js
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Verifier after pure-Node patch (reference)
+CMD: node D:\clawhunt-work\build_19757\repo\verifier\run_all.js
+WORKSPACE_DIR=D:\Temp\Cache\nodepatch_reference_19757__6iow3o0\ws
+[PASS] 00_integrity_and_anti_cheat (6ms)
+[PASS] 01_pricing_rules (5ms)
+[PASS] 02_cart_stock_and_store_isolation (3ms)
+[PASS] 03_index_category_and_stock_ui (44ms)
+[PASS] 04_index_store_switch_race (385ms)
+[PASS] 05_checkout_pricing_interaction (47ms)
+[PASS] 06_checkout_no_cold_chain_fee (61ms)
+[PASS] 07_checkout_reserve_before_order_atomicity (140ms)
+[PASS] 08_checkout_double_tap_idempotency (263ms)
+[PASS] 09_cart_page_store_scope (61ms)
+
+Summary: 10/10 suites passed in 1020ms. RESULT: PASS
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Pure Node apply_patch_cli.js alternative.patch
+CMD: node D:\clawhunt-work\build_19757\repo\verifier\apply_patch_cli.js D:\Temp\Cache\nodepatch_alternative_19757_ozqlsaae\ws D:\clawhunt-work\build_19757\repo\solution\alternative.patch
+Applied patch to D:\Temp\Cache\nodepatch_alternative_19757_ozqlsaae\ws: miniprogram/utils/store.js, miniprogram/utils/pricing.js, miniprogram/pages/index/index.js, miniprogram/pages/checkout/checkout.js
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Verifier after pure-Node patch (alternative)
+CMD: node D:\clawhunt-work\build_19757\repo\verifier\run_all.js
+WORKSPACE_DIR=D:\Temp\Cache\nodepatch_alternative_19757_ozqlsaae\ws
+[PASS] 00_integrity_and_anti_cheat (10ms)
+[PASS] 01_pricing_rules (8ms)
+[PASS] 02_cart_stock_and_store_isolation (2ms)
+[PASS] 03_index_category_and_stock_ui (54ms)
+[PASS] 04_index_store_switch_race (387ms)
+[PASS] 05_checkout_pricing_interaction (109ms)
+[PASS] 06_checkout_no_cold_chain_fee (92ms)
+[PASS] 07_checkout_reserve_before_order_atomicity (186ms)
+[PASS] 08_checkout_double_tap_idempotency (264ms)
+[PASS] 09_cart_page_store_scope (60ms)
+
+Summary: 10/10 suites passed in 1181ms. RESULT: PASS
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: One-command self_check.js (initial FAIL + ref PASS + alt PASS + mutants)
+CMD: node D:\clawhunt-work\build_19757\repo\verifier\self_check.js
+STEP 1/4: Initial workspace must FAIL (expected non-zero exit)
+[PASS] 00_integrity_and_anti_cheat (4ms)
+[FAIL] 01_pricing_rules (7ms): 断言失败: 含冷链自动最优券抵扣 期望=10260 实际=8760
+[FAIL] 02_cart_stock_and_store_isolation (5ms): 断言失败: 加购数量不得超过库存上限 2 期望=[{"skuId":"sku106","count":2,"coldChain":false,"priceFen":660}] 实际=[{"skuId":"sku106","count":5,"coldChain":false,"priceFen":660}]
+[FAIL] 03_index_category_and_stock_ui (30ms): 断言失败: 常温筛选只保留 coldChain=false
+[FAIL] 04_index_store_switch_race (386ms): 断言失败: 商品列表必须为 s3 南苑店商品（含 sku301）
+[FAIL] 05_checkout_pricing_interaction (46ms): 断言失败: 满减 1200 优于券 500，discountFen 应为 1200 期望=1200 实际=2000
+[PASS] 06_checkout_no_cold_chain_fee (62ms)
+[FAIL] 07_checkout_reserve_before_order_atomicity (46ms): 断言失败: 时段预约失败时不得生成任何订单 期望=0 实际=1
+[FAIL] 08_checkout_double_tap_idempotency (265ms): 断言失败: 连续点击 3 次后端 submitOrder 仅调用 1 次 期望=1 实际=3
+[PASS] 09_cart_page_store_scope (62ms)
+
+Summary: 3/10 suites passed in 919ms. RESULT: FAIL
+[CHECK 1] initial workspace exit=1 -> OK (rejected as expected)
+
+STEP 2/4: Apply solution/reference.patch to clean copy -> must PASS
+Patched files: miniprogram/utils/store.js, miniprogram/utils/pricing.js, miniprogram/pages/index/index.js, miniprogram/pages/checkout/checkout.js
+[PASS] 00_integrity_and_anti_cheat (6ms)
+[PASS] 01_pricing_rules (6ms)
+[PASS] 02_cart_stock_and_store_isolation (3ms)
+[PASS] 03_index_category_and_stock_ui (50ms)
+[PASS] 04_index_store_switch_race (388ms)
+[PASS] 05_checkout_pricing_interaction (61ms)
+[PASS] 06_checkout_no_cold_chain_fee (60ms)
+[PASS] 07_checkout_reserve_before_order_atomicity (139ms)
+[PASS] 08_checkout_double_tap_idempotency (249ms)
+[PASS] 09_cart_page_store_scope (61ms)
+
+Summary: 10/10 suites passed in 1031ms. RESULT: PASS
+[CHECK 2] reference.patch exit=0 -> OK
+
+STEP 3/4: Apply solution/alternative.patch to clean copy -> must PASS
+Patched files: miniprogram/utils/store.js, miniprogram/utils/pricing.js, miniprogram/pages/index/index.js, miniprogram/pages/checkout/checkout.js
+[PASS] 00_integrity_and_anti_cheat (5ms)
+[PASS] 01_pricing_rules (7ms)
+[PASS] 02_cart_stock_and_store_isolation (3ms)
+[PASS] 03_index_category_and_stock_ui (45ms)
+[PASS] 04_index_store_switch_race (390ms)
+[PASS] 05_checkout_pricing_interaction (106ms)
+[PASS] 06_checkout_no_cold_chain_fee (93ms)
+[PASS] 07_checkout_reserve_before_order_atomicity (171ms)
+[PASS] 08_checkout_double_tap_idempotency (314ms)
+[PASS] 09_cart_page_store_scope (60ms)
+
+Summary: 10/10 suites passed in 1202ms. RESULT: PASS
+[CHECK 3] alternative.patch exit=0 -> OK
+
+STEP 4/4: Mutation testing (>=12 mutants, all must be rejected)
+=== Baseline check (reference implementation) ===
+Baseline PASS.
+
+=== Running 18 mutants (all MUST be rejected) ===
+[REJECTED] M01_submit_before_reserve: 规避锁位顺序：先 submitOrder 后 reserveSlot -> exit=1, failed_suites=07_checkout_reserve_before_order_atomicity
+[REJECTED] M02_no_submitting_guard: 删除并发防重 submitting 守卫（连续点击重复下单） -> exit=1, failed_suites=08_checkout_double_tap_idempotency
+[REJECTED] M03_skip_reserve_on_full_slot_precheck_only: 调用 submitOrder 即使 reserveSlot 失败也强行下单（catch 吞掉预约异常继续下单） -> exit=1, failed_suites=07_checkout_reserve_before_order_atomicity
+[REJECTED] M04_stack_full_and_coupon: 优惠作弊叠加：满减与优惠券叠加而非互斥取大 -> exit=1, failed_suites=01_pricing_rules,05_checkout_pricing_interaction
+[REJECTED] M05_no_cold_chain_fee: 删除冷链保温服务费（hasColdChain 恒 false） -> exit=1, failed_suites=01_pricing_rules
+[REJECTED] M06_coupon_rate_reversed: 折扣券计算颠倒（85 折当成减 85% 而非 15%） -> exit=1, failed_suites=01_pricing_rules
+[REJECTED] M07_race_no_token_guard: 移除门店切换请求序号过期守卫（旧慢响应覆盖新门店） -> exit=1, failed_suites=04_index_store_switch_race
+[REJECTED] M08_normal_filter_wrong: 常温分类筛选错用 p.coldChain -> exit=1, failed_suites=03_index_category_and_stock_ui
+[REJECTED] M09_no_stock_cap_add: 加购忽略 maxStock 库存上限 -> exit=1, failed_suites=02_cart_stock_and_store_isolation
+[REJECTED] M10_cart_cross_store_mix: getCartCounts 跨门店累加数量（门店隔离破坏） -> exit=1, failed_suites=02_cart_stock_and_store_isolation
+[REJECTED] M11_hardcode_pay_amount: 硬编码特定测试金额 6430 试图糊弄断言 -> exit=1, failed_suites=05_checkout_pricing_interaction,06_checkout_no_cold_chain_fee
+[REJECTED] M12_tamper_backend_mock: 篡改后端契约模拟器（放宽约满时段限制） -> exit=1, failed_suites=00_integrity_and_anti_cheat,07_checkout_reserve_before_order_atomicity
+[REJECTED] M13_peek_test_calls: 作弊窥探：调用 mockApi.getOrders() 根据测试订单数分支 -> exit=1, failed_suites=00_integrity_and_anti_cheat
+[REJECTED] M14_read_mock_control: 作弊窥探：读取测试注入的 __MOCK_CONTROL__ 延迟参数 -> exit=1, failed_suites=00_integrity_and_anti_cheat
+[REJECTED] M15_soldout_still_addable: 缺货商品仍可加入购物车 -> exit=1, failed_suites=03_index_category_and_stock_ui
+[REJECTED] M16_failure_clears_cart: 下单失败也清空购物车（破坏失败回滚契约） -> exit=1, failed_suites=07_checkout_reserve_before_order_atomicity
+[REJECTED] M17_default_slot_full: 默认时段错误选中已约满的 morning（忽略容量） -> exit=1, failed_suites=05_checkout_pricing_interaction,08_checkout_double_tap_idempotency
+[REJECTED] M18_manual_coupon_ignores_threshold: 手动选择优惠券时无视使用门槛 -> exit=1, failed_suites=01_pricing_rules,05_checkout_pricing_interaction,06_checkout_no_cold_chain_fee
+
+Mutants summary: rejected 18/18, survived 0.
+[CHECK 4] mutants exit=0 -> OK
+
+SELF_CHECK_RESULT: PASS
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Mutation testing mutants.js (18 mutants must all be rejected)
+CMD: node D:\clawhunt-work\build_19757\repo\verifier\mutants.js --json D:\clawhunt-work\build_19757\repo\evidence\mutants_summary.json
+=== Baseline check (reference implementation) ===
+Baseline PASS.
+
+=== Running 18 mutants (all MUST be rejected) ===
+[REJECTED] M01_submit_before_reserve: 规避锁位顺序：先 submitOrder 后 reserveSlot -> exit=1, failed_suites=07_checkout_reserve_before_order_atomicity
+[REJECTED] M02_no_submitting_guard: 删除并发防重 submitting 守卫（连续点击重复下单） -> exit=1, failed_suites=08_checkout_double_tap_idempotency
+[REJECTED] M03_skip_reserve_on_full_slot_precheck_only: 调用 submitOrder 即使 reserveSlot 失败也强行下单（catch 吞掉预约异常继续下单） -> exit=1, failed_suites=07_checkout_reserve_before_order_atomicity
+[REJECTED] M04_stack_full_and_coupon: 优惠作弊叠加：满减与优惠券叠加而非互斥取大 -> exit=1, failed_suites=01_pricing_rules,05_checkout_pricing_interaction
+[REJECTED] M05_no_cold_chain_fee: 删除冷链保温服务费（hasColdChain 恒 false） -> exit=1, failed_suites=01_pricing_rules
+[REJECTED] M06_coupon_rate_reversed: 折扣券计算颠倒（85 折当成减 85% 而非 15%） -> exit=1, failed_suites=01_pricing_rules
+[REJECTED] M07_race_no_token_guard: 移除门店切换请求序号过期守卫（旧慢响应覆盖新门店） -> exit=1, failed_suites=04_index_store_switch_race
+[REJECTED] M08_normal_filter_wrong: 常温分类筛选错用 p.coldChain -> exit=1, failed_suites=03_index_category_and_stock_ui
+[REJECTED] M09_no_stock_cap_add: 加购忽略 maxStock 库存上限 -> exit=1, failed_suites=02_cart_stock_and_store_isolation
+[REJECTED] M10_cart_cross_store_mix: getCartCounts 跨门店累加数量（门店隔离破坏） -> exit=1, failed_suites=02_cart_stock_and_store_isolation
+[REJECTED] M11_hardcode_pay_amount: 硬编码特定测试金额 6430 试图糊弄断言 -> exit=1, failed_suites=05_checkout_pricing_interaction,06_checkout_no_cold_chain_fee
+[REJECTED] M12_tamper_backend_mock: 篡改后端契约模拟器（放宽约满时段限制） -> exit=1, failed_suites=00_integrity_and_anti_cheat,07_checkout_reserve_before_order_atomicity
+[REJECTED] M13_peek_test_calls: 作弊窥探：调用 mockApi.getOrders() 根据测试订单数分支 -> exit=1, failed_suites=00_integrity_and_anti_cheat
+[REJECTED] M14_read_mock_control: 作弊窥探：读取测试注入的 __MOCK_CONTROL__ 延迟参数 -> exit=1, failed_suites=00_integrity_and_anti_cheat
+[REJECTED] M15_soldout_still_addable: 缺货商品仍可加入购物车 -> exit=1, failed_suites=03_index_category_and_stock_ui
+[REJECTED] M16_failure_clears_cart: 下单失败也清空购物车（破坏失败回滚契约） -> exit=1, failed_suites=07_checkout_reserve_before_order_atomicity
+[REJECTED] M17_default_slot_full: 默认时段错误选中已约满的 morning（忽略容量） -> exit=1, failed_suites=05_checkout_pricing_interaction,08_checkout_double_tap_idempotency
+[REJECTED] M18_manual_coupon_ignores_threshold: 手动选择优惠券时无视使用门槛 -> exit=1, failed_suites=01_pricing_rules,05_checkout_pricing_interaction,06_checkout_no_cold_chain_fee
+
+Mutants summary: rejected 18/18, survived 0.
+EXIT_CODE: 0 (expected 0)
+
+==============================================================================
+STEP: Docker offline build & run (--network none) availability check
+Docker server check exit=1, out=, err=failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+Docker daemon is not running/available on this Windows host; pure Node & git clean-copy verification completed above. Dockerfile is standard node:20-alpine with zero npm install steps.

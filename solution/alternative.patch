@@ -1,0 +1,423 @@
+diff --git a/workspace/miniprogram/utils/store.js b/workspace/miniprogram/utils/store.js
+--- a/workspace/miniprogram/utils/store.js
++++ b/workspace/miniprogram/utils/store.js
+@@ -1,75 +1,56 @@
+-// 全局门店与购物车状态（内存版）
+-const carts = {};
+-let currentStoreId = 's1';
++// 替代实现：使用 Map 风格的扁平键 `${storeId}::${skuId}` 存储购物车，天然隔离门店
++const flat = new Map();
++let activeStore = 's1';
+ 
+-function getCart(storeId) {
+-  if (!carts[storeId]) carts[storeId] = {};
+-  return carts[storeId];
++function keyOf(storeId, skuId) {
++  return storeId + '::' + skuId;
+ }
+ 
+-function setCurrentStoreId(storeId) {
+-  currentStoreId = storeId;
+-}
++function setCurrentStoreId(storeId) { activeStore = storeId; }
++function getCurrentStoreId() { return activeStore; }
+ 
+-function getCurrentStoreId() {
+-  return currentStoreId;
+-}
+-
+-function getCartCounts() {
+-  const out = {};
+-  for (const skuId of Object.keys(carts)) {
+-    out[skuId] = 0;
++function getCartCounts(storeId) {
++  const sid = storeId || activeStore;
++  const res = {};
++  for (const [k, v] of flat.entries()) {
++    if (k.startsWith(sid + '::') && v > 0) res[k.split('::')[1]] = v;
+   }
+-  for (const sid of Object.keys(carts)) {
+-    for (const skuId of Object.keys(carts[sid])) {
+-      out[skuId] = (out[skuId] || 0) + carts[sid][skuId];
+-    }
+-  }
+-  return out;
++  return res;
+ }
+ 
+ function addItem(storeId, skuId, maxStock) {
+-  const cart = getCart(storeId);
+-  cart[skuId] = (cart[skuId] || 0) + 1; // BUG: 未按 maxStock 限制加购数量
+-  return cart[skuId];
++  const k = keyOf(storeId, skuId);
++  const cur = flat.get(k) || 0;
++  if (maxStock !== undefined && maxStock !== null && cur >= maxStock) return cur;
++  const next = cur + 1;
++  flat.set(k, next);
++  return next;
+ }
+ 
+ function changeItem(storeId, skuId, delta, maxStock) {
+-  const cart = getCart(storeId);
+-  const next = (cart[skuId] || 0) + delta;
+-  if (next <= 0) delete cart[skuId];
+-  else cart[skuId] = next;
+-  return cart[skuId] || 0;
++  const k = keyOf(storeId, skuId);
++  let next = (flat.get(k) || 0) + delta;
++  if (typeof maxStock === 'number' && next > maxStock) next = maxStock;
++  if (next <= 0) flat.delete(k);
++  else flat.set(k, next);
++  return next > 0 ? next : 0;
+ }
+ 
+ function clearCart(storeId) {
+-  carts[storeId] = {};
++  for (const k of Array.from(flat.keys())) {
++    if (k.startsWith(storeId + '::')) flat.delete(k);
++  }
+ }
+ 
+ function reset() {
+-  for (const k of Object.keys(carts)) delete carts[k];
+-  currentStoreId = 's1';
++  flat.clear();
++  activeStore = 's1';
+ }
+ 
+ function getCartItems(storeId, products) {
+-  const cart = getCart(storeId);
+-  const items = [];
+-  for (const p of products || []) {
+-    const count = cart[p.skuId] || 0;
+-    if (count > 0) {
+-      items.push({ skuId: p.skuId, count, coldChain: !!p.coldChain, priceFen: p.priceFen });
+-    }
+-  }
+-  return items;
++  return (products || [])
++    .map(p => ({ skuId: p.skuId, count: flat.get(keyOf(storeId, p.skuId)) || 0, coldChain: !!p.coldChain, priceFen: p.priceFen }))
++    .filter(it => it.count > 0);
+ }
+ 
+-module.exports = {
+-  setCurrentStoreId,
+-  getCurrentStoreId,
+-  getCartCounts,
+-  addItem,
+-  changeItem,
+-  clearCart,
+-  reset,
+-  getCartItems
+-};
++module.exports = { setCurrentStoreId, getCurrentStoreId, getCartCounts, addItem, changeItem, clearCart, reset, getCartItems };
+diff --git a/workspace/miniprogram/utils/pricing.js b/workspace/miniprogram/utils/pricing.js
+--- a/workspace/miniprogram/utils/pricing.js
++++ b/workspace/miniprogram/utils/pricing.js
+@@ -1,51 +1,32 @@
+-// 结算金额与优惠试算工具（纯函数）
++// 替代实现：函数式候选优惠排序取最大
+ const api = require('../services/mockApi');
+ 
+-function hasColdChain(items) {
+-  return (items || []).some(it => it.coldChain);
+-}
++const hasColdChain = (items) => (items || []).reduce((acc, it) => acc || Boolean(it.coldChain), false);
+ 
+ function calcCouponDiscount(items, subtotalFen, coupon) {
+   if (!coupon || subtotalFen < coupon.thresholdFen) return 0;
+-  if (coupon.type === 'amount') {
+-    return Math.min(coupon.offFen, subtotalFen);
+-  }
+-  // type === 'discount'，rate 如 85 表示 8.5 折
+-  return subtotalFen - Math.round(subtotalFen * coupon.rate / 100);
++  return coupon.type === 'amount'
++    ? Math.min(subtotalFen, coupon.offFen)
++    : Math.max(0, subtotalFen - Math.round((subtotalFen * coupon.rate) / 100));
+ }
+ 
+ function calcBestCouponDiscount(items, subtotalFen, coupons) {
+-  let best = 0;
+-  let bestCouponId = null;
+-  for (const c of coupons || []) {
+-    const d = calcCouponDiscount(items, subtotalFen, c);
+-    if (d > best) {
+-      best = d;
+-      bestCouponId = c.id;
+-    }
+-  }
+-  return { discountFen: best, couponId: bestCouponId };
++  const candidates = (coupons || [])
++    .map(c => ({ couponId: c.id, discountFen: calcCouponDiscount(items, subtotalFen, c) }))
++    .filter(c => c.discountFen > 0)
++    .sort((a, b) => b.discountFen - a.discountFen);
++  return candidates[0] || { discountFen: 0, couponId: null };
+ }
+ 
+ function calcPayAmount(items, subtotalFen, fullReduction, coupons, manualCouponId) {
+-  const fr = fullReduction || { thresholdFen: 0, offFen: 0 };
+-  // BUG: 未限制满减金额不超过商品金额，也未正确处理冷链费叠加
+-  let discount = subtotalFen >= fr.thresholdFen ? fr.offFen : 0;
+-  const couponResult = calcBestCouponDiscount(items, subtotalFen, coupons);
+-  // BUG: 满减与优惠券错误叠加（新需求要求互斥择最优）
+-  discount += couponResult.discountFen;
+-  if (manualCouponId) {
+-    const chosen = (coupons || []).find(c => c.id === manualCouponId);
+-    discount = subtotalFen >= fr.thresholdFen ? fr.offFen : 0;
+-    if (chosen) discount += calcCouponDiscount(items, subtotalFen, chosen);
+-  }
+-  // BUG: 缺少冷链配送保温服务费（订单含 coldChain 商品时收 300 分）
+-  return Math.max(0, subtotalFen - discount);
++  const fr = fullReduction || { thresholdFen: Infinity, offFen: 0 };
++  const fullOff = subtotalFen >= fr.thresholdFen ? fr.offFen : 0;
++  const best = calcBestCouponDiscount(items, subtotalFen, coupons).discountFen;
++  const chosen = manualCouponId ? calcCouponDiscount(items, subtotalFen, (coupons || []).find(c => c.id === manualCouponId)) : best;
++  const couponOff = manualCouponId ? chosen : best;
++  const bestDiscount = Math.min(subtotalFen, Math.max(fullOff, couponOff));
++  const fee = hasColdChain(items) ? api.SERVICE_FEE_FEN : 0;
++  return subtotalFen - bestDiscount + fee;
+ }
+ 
+-module.exports = {
+-  hasColdChain,
+-  calcCouponDiscount,
+-  calcBestCouponDiscount,
+-  calcPayAmount
+-};
++module.exports = { hasColdChain, calcCouponDiscount, calcBestCouponDiscount, calcPayAmount };
+diff --git a/workspace/miniprogram/pages/index/index.js b/workspace/miniprogram/pages/index/index.js
+--- a/workspace/miniprogram/pages/index/index.js
++++ b/workspace/miniprogram/pages/index/index.js
+@@ -1,4 +1,4 @@
+-// 商品列表页：门店切换、分类筛选、加购
++// 商品列表页（替代实现：闭包记录 latestRequestedStore 校验响应归属）
+ const api = require('../../services/mockApi');
+ const store = require('../../utils/store');
+ 
+@@ -14,65 +14,53 @@
+     cartCounts: {}
+   },
+ 
+-  onLoad() {
+-    this.loadStores();
+-  },
++  onLoad() { this.loadStores(); },
+ 
+   async loadStores() {
+-    const stores = await api.fetchStores();
+-    this.setData({ stores });
++    this.setData({ stores: await api.fetchStores() });
+     await this.selectStore({ currentTarget: { dataset: { id: this.data.currentStoreId } } });
+   },
+ 
+-  onShow() {
+-    this.setData({ cartCounts: store.getCartCounts() });
+-  },
++  onShow() { this.setData({ cartCounts: store.getCartCounts() }); },
+ 
+-  // BUG: 未做请求序号/门店守卫，慢请求会覆盖新选门店的商品列表
+   async selectStore(e) {
+-    const storeId = (e && e.currentTarget && e.currentTarget.dataset.id) || this.data.currentStoreId;
+-    store.setCurrentStoreId(storeId);
+-    this.setData({ currentStoreId: storeId, loading: true, error: '' });
++    const target = e.currentTarget.dataset.id;
++    this._latestStore = target;
++    store.setCurrentStoreId(target);
++    this.setData({ currentStoreId: target, loading: true, error: '' });
+     try {
+-      const products = await api.fetchProducts(storeId);
+-      const list = products.map(p => Object.assign({}, p, { soldOut: p.stock === 0 }));
+-      this.setData({ products: list, loading: false });
++      const raw = await api.fetchProducts(target);
++      if (this._latestStore !== target) return;
++      const decorated = raw.map(item => ({ skuId: item.skuId, title: item.title, priceFen: item.priceFen, stock: item.stock, coldChain: item.coldChain, soldOut: !item.stock }));
++      this.setData({ products: decorated, loading: false });
+       this.applyFilter();
+     } catch (err) {
+-      this.setData({ error: String(err.message || err), loading: false });
++      if (this._latestStore !== target) return;
++      this.setData({ error: (err && err.message) || String(err), loading: false });
+     }
+   },
+ 
+   setCategory(e) {
+-    const category = e.currentTarget.dataset.category || 'all';
+-    this.setData({ category });
++    this.setData({ category: e.currentTarget.dataset.category });
+     this.applyFilter();
+   },
+ 
+   applyFilter() {
+-    // 分类规则（需求变更后）：冷链类(cold) 仅含 coldChain=true；常温类(normal) 仅含 coldChain=false
+     const { products, category } = this.data;
+-    let filtered = products;
+-    if (category === 'cold') filtered = products.filter(p => p.coldChain);
+-    if (category === 'normal') filtered = products.filter(p => p.coldChain); // BUG: 常温误筛成冷链
++    const filtered = category === 'all' ? products.slice() : products.filter(p => (category === 'cold' ? !!p.coldChain : !p.coldChain));
+     this.setData({ filteredProducts: filtered });
+   },
+ 
+-  onPullDownRefresh() {
+-    return this.selectStore({ currentTarget: { dataset: { id: this.data.currentStoreId } } });
+-  },
++  onPullDownRefresh() { return this.selectStore({ currentTarget: { dataset: { id: this.data.currentStoreId } } }); },
+ 
+   addToCart(e) {
+-    const skuId = e.currentTarget.dataset.skuId;
+-    const p = this.data.products.find(x => x.skuId === skuId);
+-    if (!p || p.stock <= 0) return;
+-    store.addItem(this.data.currentStoreId, skuId, p.stock);
++    const sku = this.data.products.filter(x => x.skuId === e.currentTarget.dataset.skuId)[0];
++    if (!sku || sku.stock === 0) return;
++    store.addItem(store.getCurrentStoreId(), sku.skuId, sku.stock);
+     this.setData({ cartCounts: store.getCartCounts() });
+   },
+ 
+   goCheckout() {
+-    if (typeof wx !== 'undefined' && wx.navigateTo) {
+-      wx.navigateTo({ url: '/miniprogram/pages/checkout/checkout' });
+-    }
++    if (typeof wx !== 'undefined' && wx.navigateTo) wx.navigateTo({ url: '/miniprogram/pages/checkout/checkout' });
+   }
+ });
+diff --git a/workspace/miniprogram/pages/checkout/checkout.js b/workspace/miniprogram/pages/checkout/checkout.js
+--- a/workspace/miniprogram/pages/checkout/checkout.js
++++ b/workspace/miniprogram/pages/checkout/checkout.js
+@@ -1,93 +1,74 @@
+-// 结算页：时段选择、优惠券选择、预约与下单
++// 结算页（替代实现：复用在途 Promise 的并发锁 + 函数式计价）
+ const api = require('../../services/mockApi');
+ const store = require('../../utils/store');
+ const pricing = require('../../utils/pricing');
+ 
+ Page({
+   data: {
+-    storeId: 's1',
+-    items: [],
+-    slots: [],
+-    selectedSlotId: '',
+-    coupons: [],
+-    couponId: null,
++    storeId: 's1', items: [], slots: [], selectedSlotId: '', coupons: [], couponId: null,
+     fullReduction: { thresholdFen: 6000, offFen: 1200 },
+-    subtotalFen: 0,
+-    coldChainFeeFen: 0,
+-    discountFen: 0,
+-    payAmountFen: 0,
+-    submitting: false,
+-    status: '',
+-    orderId: ''
++    subtotalFen: 0, coldChainFeeFen: 0, discountFen: 0, payAmountFen: 0,
++    submitting: false, status: '', orderId: ''
+   },
+ 
+   async onLoad() {
+-    const storeId = store.getCurrentStoreId();
+-    store.setCurrentStoreId(storeId);
+-    const [products, slots, coupons, fr] = await Promise.all([
+-      api.fetchProducts(storeId),
+-      api.fetchSlots(storeId),
+-      api.fetchCoupons(storeId),
+-      api.fetchFullReduction(storeId)
+-    ]);
+-    const items = store.getCartItems(storeId, products);
+-    const firstAvailable = slots.find(s => s.booked < s.capacity);
++    const sid = store.getCurrentStoreId();
++    const products = await api.fetchProducts(sid);
++    const slots = await api.fetchSlots(sid);
++    const coupons = await api.fetchCoupons(sid);
++    const fullReduction = await api.fetchFullReduction(sid);
++    const avail = slots.filter(s => s.capacity - s.booked > 0);
+     this.setData({
+-      storeId,
+-      items,
+-      slots,
+-      coupons,
+-      fullReduction: fr,
+-      selectedSlotId: firstAvailable ? firstAvailable.id : '',
+-      couponId: null
++      storeId: sid, items: store.getCartItems(sid, products), slots, coupons, fullReduction,
++      selectedSlotId: avail.length ? avail[0].id : ''
+     });
+     this.recalc();
+   },
+ 
+   recalc() {
+-    const { items, fullReduction, coupons, couponId } = this.data;
+-    const subtotalFen = items.reduce((s, it) => s + it.priceFen * it.count, 0);
+-    const coldChainFeeFen = pricing.hasColdChain(items) ? api.SERVICE_FEE_FEN : 0;
+-    const discountFen = subtotalFen - pricing.calcPayAmount(items, subtotalFen, fullReduction, coupons, couponId) + coldChainFeeFen;
+-    const payAmountFen = pricing.calcPayAmount(items, subtotalFen, fullReduction, coupons, couponId);
++    const d = this.data;
++    const subtotalFen = d.items.map(i => i.priceFen * i.count).reduce((a, b) => a + b, 0);
++    const coldChainFeeFen = pricing.hasColdChain(d.items) ? api.SERVICE_FEE_FEN : 0;
++    const payAmountFen = pricing.calcPayAmount(d.items, subtotalFen, d.fullReduction, d.coupons, d.couponId);
++    const discountFen = subtotalFen + coldChainFeeFen - payAmountFen;
+     this.setData({ subtotalFen, coldChainFeeFen, discountFen, payAmountFen });
+   },
+ 
+-  selectSlot(e) {
+-    const slotId = e.currentTarget.dataset.slotId;
+-    this.setData({ selectedSlotId: slotId });
+-  },
++  selectSlot(e) { this.setData({ selectedSlotId: e.currentTarget.dataset.slotId }); },
+ 
+   selectCoupon(e) {
+-    const id = e.currentTarget.dataset.couponId;
+-    this.setData({ couponId: id === 'none' ? null : id });
++    const cid = e.currentTarget.dataset.couponId;
++    this.setData({ couponId: cid === 'none' ? null : cid });
+     this.recalc();
+   },
+ 
+-  async submitOrder() {
+-    if (this.data.submitting) return { ok: false, reason: 'submitting' };
+-    const { storeId, selectedSlotId, items, couponId, payAmountFen } = this.data;
+-    if (!selectedSlotId) {
++  submitOrder() {
++    if (this._task) return this._task;
++    const d = this.data;
++    if (!d.selectedSlotId) {
+       this.setData({ status: '请选择自提时段' });
+-      return { ok: false, reason: 'no_slot' };
++      return Promise.resolve({ ok: false, reason: 'no_slot' });
+     }
+-    if (items.length === 0) {
++    if (!d.items.length) {
+       this.setData({ status: '购物车为空' });
+-      return { ok: false, reason: 'empty_cart' };
++      return Promise.resolve({ ok: false, reason: 'empty_cart' });
+     }
+-
+-    // BUG: 先发起 submitOrder 再 reserveSlot，时段满时会出现无时段预约的脏订单；
+-    // BUG: submitting 置位晚/无失败回滚，连续点击会重复下单；未重新拉取时段校验库存/容量
+-    this.setData({ status: '' });
+-    try {
+-      const res = await api.submitOrder({ storeId, slotId: selectedSlotId, items, couponId, payAmountFen });
+-      await api.reserveSlot({ storeId, slotId: selectedSlotId, items });
+-      store.clearCart(storeId);
+-      this.setData({ status: '下单成功', orderId: res.orderId });
+-      return { ok: true, orderId: res.orderId };
+-    } catch (err) {
+-      this.setData({ status: '下单失败：' + (err.message || err) });
+-      return { ok: false, reason: String(err.message || err) };
+-    }
++    this.setData({ submitting: true, status: '' });
++    const lines = d.items.map(({ skuId, count }) => ({ skuId, count }));
++    this._task = (async () => {
++      try {
++        await api.reserveSlot({ storeId: d.storeId, slotId: d.selectedSlotId, items: lines });
++        const res = await api.submitOrder({ storeId: d.storeId, slotId: d.selectedSlotId, items: lines, couponId: d.couponId, payAmountFen: d.payAmountFen });
++        store.clearCart(d.storeId);
++        this.setData({ submitting: false, status: '下单成功', orderId: res.orderId });
++        return { ok: true, orderId: res.orderId };
++      } catch (err) {
++        this.setData({ submitting: false, status: '下单失败：' + ((err && err.message) || err) });
++        return { ok: false, reason: String((err && err.message) || err) };
++      } finally {
++        this._task = null;
++      }
++    })();
++    return this._task;
+   }
+ });

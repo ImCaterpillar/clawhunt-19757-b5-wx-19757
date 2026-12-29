@@ -1,0 +1,11 @@
+{
+  "pages": [
+    "miniprogram/pages/index/index",
+    "miniprogram/pages/cart/cart",
+    "miniprogram/pages/checkout/checkout"
+  ],
+  "window": {
+    "navigationBarTitleText": "邻里鲜自提",
+    "backgroundColor": "#f6f6f6"
+  }
+}
